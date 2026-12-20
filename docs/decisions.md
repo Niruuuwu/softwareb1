@@ -1,37 +1,50 @@
 # Architecture & Design Decisions
 
-<!-- Record each decision here: decision, options, your reason, and date. -->
+## 1. Storage & Search Backend
+- **Date:** 2026-12-20
+- **Decision:** Use PostgreSQL with the `pgvector` extension as the single database for both relational data and vector similarity search.
+- **Options Considered:**
+  1. PostgreSQL + keyword/full-text search (`tsvector`) for v1, deferring semantic search.
+  2. PostgreSQL with `pgvector` extension (single DB for relational + vector search).
+  3. PostgreSQL + external Vector DB (e.g., Pinecone).
+- **Reason:** Wants semantic/vector search as a core feature while keeping everything in one database.
 
-## 1. Project Layout
-- **Date:** 2026-12-19
-- **Options:**
-  - Option A — Layered (`routers/` → `services/` → `repositories/` + `schemas/` + `config.py`): Clean separation of HTTP, logic, and DB queries; more files up front.
-  - Option B — Feature-grouped (`projects/`, `github/`): Easy to find one feature; shared DB models and cross-feature queries get awkward.
-  - Option C — Flat (`main.py`, `models.py`, `schemas.py`, `db.py`): Minimal boilerplate; gets crowded as tests and external API logic grow.
-- **Decision:** Option A — Layered
-- **Reason:** Chose Option A for clean separation of concerns, dependency injection, and easier unit testing across layers.
+## 2. Knowledge Base & Tracker Data Model
+- **Date:** 2026-12-20
+- **Decision:** Use separate tables (`projects`, `resources`, `topics`) with their own embeddings.
+- **Options Considered:**
+  1. One unified `items` table with `kind` and `status`.
+  2. Separate tables (`projects`, `resources`, `topics`) with separate embeddings.
+  3. One `items` table + a separate `item_embeddings` table.
+- **Reason:** Wants flexibility and easier independent expansion per entity type.
 
-## 2. Sync vs Async DB Access
-- **Date:** 2026-12-19
-- **Options:**
-  - Option A — Sync DB (`def` routes + sync driver) + Async only for GitHub (`httpx.AsyncClient`): Simpler to debug and test; blocks one thread per DB query.
-  - Option B — Full Async DB (`async def` + `asyncpg` + async SQLAlchemy): Non-blocking under high concurrency; trickier async sessions and test fixtures.
-- **Decision:** Option A — Sync DB + Async only for GitHub
-- **Reason:** Chose Option A because it feels simpler and faster to build without needing full-async complexity for the database.
+## 3. Resource Enrichment & External API Failure Handling
+- **Date:** 2026-12-20
+- **Decision:** Save first, enrich synchronously with a short timeout and graceful fallback (`enrichment_status = "partial"` if YouTube or embedding fails), using `async def` non-blocking I/O inside FastAPI.
+- **Options Considered:**
+  1. Strict synchronous (fail whole request with `502` if YouTube or embedding fails).
+  2. Save first, enrich synchronously with short timeout + graceful fallback.
+  3. Save immediately, enrich asynchronously in background (`202 Accepted` + polling).
+- **Reason:** Avoids background job complexity, polling, and silent failures while ensuring saved links are never lost when external APIs fail.
 
-## 3. ORM vs Raw SQL
-- **Date:** 2026-12-19
-- **Options:**
-  - Option A — SQLAlchemy ORM: Python classes/methods instead of SQL strings; less boilerplate, adds ORM abstraction.
-  - Option B — Raw SQL (`psycopg`): Exact SQL queries; zero hidden magic, manual row mapping.
-  - Option C — SQLAlchemy Core: Python SQL expression builder; middle ground, extra API to learn.
-- **Decision:** Option A — SQLAlchemy ORM
-- **Reason:** Chose Option A for lower SQL syntax effort via ORM models and methods.
+## 4. GitHub Sync Strategy
+- **Date:** 2026-12-20
+- **Decision:** Explicit manual sync (`POST /github/sync`) using a GitHub Token and idempotent SQL upserts (`ON CONFLICT DO UPDATE`); `GET` endpoints read only from PostgreSQL.
+- **Options Considered:**
+  1. Explicit sync endpoint (`POST /github/sync`) + Upsert + GitHub Token.
+  2. Sync-on-read (every `GET` calls GitHub live).
+  3. GitHub Webhooks (real-time push events to a public URL).
+- **Reason:** Simpler, avoids constant state checking, and only syncs when explicitly triggered.
 
-## 4. Migrations
-- **Date:** 2026-12-19
-- **Options:**
-  - Option A — `Base.metadata.create_all()` on startup: Auto-creates missing tables in 1 line; can't alter existing columns later.
-  - Option B — Alembic migrations: Versioned migration files for altering tables/columns safely over time; extra setup and CLI commands.
-- **Decision:** Option B — Alembic migrations
-- **Reason:** Chose Option B because it is more scalable as the schema evolves.
+## 5. API Authentication & Public URL Security
+- **Date:** 2026-12-20
+- **Decision:** Require a static API key (`Authorization: Bearer <API_KEY>`) on all routes except `GET /health`.
+- **Options Considered:**
+  1. Static API Key (`Authorization: Bearer <secret>`) on all routes except `/health`.
+  2. Public `GET` reads, API Key required only on writes/sync.
+  3. Full user accounts + JWT login (`POST /auth/login`).
+- **Reason:** Single-user personal project tracker; keeps notes and endpoints private without multi-user auth overhead.
+
+
+
+
