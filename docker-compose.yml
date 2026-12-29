@@ -16,5 +16,21 @@ services:
       timeout: 3s
       retries: 5
 
+  app:
+    build: .
+    container_name: project_tracker_app
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql+asyncpg://tracker:tracker@db:5432/tracker
+      API_KEY: ${API_KEY:-dev-secret-key}
+      GITHUB_TOKEN: ${GITHUB_TOKEN:-}
+      EMBEDDING_API_KEY: ${EMBEDDING_API_KEY:-}
+      EMBEDDING_BASE_URL: ${EMBEDDING_BASE_URL:-https://api.openai.com/v1}
+      EMBEDDING_MODEL: ${EMBEDDING_MODEL:-text-embedding-3-small}
+    ports:
+      - "8000:8000"
+
 volumes:
   pgdata:

@@ -1,8 +1,10 @@
 import httpx
 
 from app.config import settings
+from app.logging_config import get_logger
 
 EMBEDDING_DIM = 1536
+logger = get_logger("app.enrichment")
 
 
 async def fetch_youtube_title(url: str) -> str | None:
@@ -14,10 +16,12 @@ async def fetch_youtube_title(url: str) -> str | None:
                 params={"url": url, "format": "json"},
             )
             if resp.status_code != 200:
+                logger.warning("youtube_oembed_failed", status_code=resp.status_code)
                 return None
             title = resp.json().get("title")
             return str(title).strip() if title else None
-    except (httpx.HTTPError, ValueError):
+    except (httpx.HTTPError, ValueError) as exc:
+        logger.warning("youtube_oembed_failed", error=str(exc))
         return None
 
 
@@ -34,12 +38,15 @@ async def fetch_embedding(text: str) -> list[float] | None:
                 json={"model": settings.embedding_model, "input": cleaned},
             )
             if resp.status_code != 200:
+                logger.warning("embedding_failed", status_code=resp.status_code)
                 return None
             vector = resp.json()["data"][0]["embedding"]
             if not isinstance(vector, list) or len(vector) != EMBEDDING_DIM:
+                logger.warning("embedding_invalid_dimension")
                 return None
             return [float(x) for x in vector]
-    except (httpx.HTTPError, KeyError, IndexError, TypeError, ValueError):
+    except (httpx.HTTPError, KeyError, IndexError, TypeError, ValueError) as exc:
+        logger.warning("embedding_failed", error=str(exc))
         return None
 
 

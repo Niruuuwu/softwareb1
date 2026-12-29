@@ -1,0 +1,11 @@
+.git/
+.venv/
+.env
+.env.*
+.pytest_cache/
+__pycache__/
+*.py[cod]
+tests/
+docs/
+learning-log.md
+AGENTS.md

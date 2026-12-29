@@ -8,9 +8,11 @@ from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 from tenacity import retry, retry_if_exception_type, stop_after_attempt, wait_exponential
 
+from app.logging_config import get_logger
 from app.models import DailyPush, GithubRepo
 
 GITHUB_API_BASE = "https://api.github.com"
+logger = get_logger("app.github_sync")
 
 
 class _RetryableGitHubError(Exception):
@@ -60,6 +62,7 @@ async def fetch_github_data(token: str) -> tuple[list[dict[str, Any]], dict[tupl
     except HTTPException:
         raise
     except (httpx.TimeoutException, httpx.TransportError, _RetryableGitHubError, httpx.HTTPStatusError) as exc:
+        logger.warning("github_sync_failed", error=str(exc))
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail={"code": "GITHUB_UNAVAILABLE", "message": f"GitHub sync failed: {exc}"},

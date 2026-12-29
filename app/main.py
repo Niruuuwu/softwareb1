@@ -1,11 +1,37 @@
-from fastapi import FastAPI, HTTPException, Request
+import time
+from collections.abc import Awaitable, Callable
+
+from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
 from app.db import check_db_health
+from app.logging_config import configure_logging, get_logger
 from app.routers import github, projects, resources, search, topics
 
+configure_logging()
+logger = get_logger("app.http")
+
 app = FastAPI(title="Project Tracker & Knowledge Base", version="0.1.0")
+
+
+@app.middleware("http")
+async def log_requests(
+    request: Request,
+    call_next: Callable[[Request], Awaitable[Response]],
+) -> Response:
+    """Log method, path, status_code, and duration_ms without leaking headers/tokens."""
+    start = time.perf_counter()
+    response = await call_next(request)
+    duration_ms = round((time.perf_counter() - start) * 1000, 2)
+    logger.info(
+        "request_completed",
+        method=request.method,
+        path=request.url.path,
+        status_code=response.status_code,
+        duration_ms=duration_ms,
+    )
+    return response
 
 
 @app.exception_handler(HTTPException)
