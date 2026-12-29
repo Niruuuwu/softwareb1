@@ -17,5 +17,11 @@
 - **Safe HTTP Methods (`GET` vs `POST`):** `GET` must be read-only (never mutate server state, since browsers/crawlers can prefetch `GET` links). Even though `POST /github/sync` reads from GitHub, it writes to our Postgres database and triggers external API calls, so it must be `POST`.
 - **Bearer Token Auth:** Sending `Authorization: Bearer <token>` in an HTTP header keeps secrets out of URLs (which get logged in browser history and server logs).
 
+### Session 1 Summary
+- **Got right:** Cleanly separated the JSON backend API from the frontend UI; spotted why manual GitHub sync (`POST /github/sync`) avoids constant state-checking; chose single-DB `pgvector` and single-user Bearer auth to keep v1 simple and reliable.
+- **Needed clarification on:** Why single-table vs. separate-table speed works the way it does, the two layers of sync vs. async (request flow vs. server I/O), and why `POST /github/sync` is `POST` instead of `GET`.
+- **Think through alone before next session:** Suppose `POST /resources` saves a YouTube URL with `enrichment_status = "partial"` because YouTube timed out. How would you design a way to retry/fill in those `"partial"` items later without creating duplicate rows?
+
+
 
 
