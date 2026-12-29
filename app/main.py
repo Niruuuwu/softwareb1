@@ -3,7 +3,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
 from app.db import check_db_health
-from app.routers import projects, resources, topics
+from app.routers import github, projects, resources, search, topics
 
 app = FastAPI(title="Project Tracker & Knowledge Base", version="0.1.0")
 
@@ -48,3 +48,5 @@ async def health() -> JSONResponse:
 app.include_router(projects.router)
 app.include_router(resources.router)
 app.include_router(topics.router)
+app.include_router(github.router)
+app.include_router(search.router)

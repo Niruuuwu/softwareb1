@@ -45,6 +45,15 @@
   3. Full user accounts + JWT login (`POST /auth/login`).
 - **Reason:** Single-user personal project tracker; keeps notes and endpoints private without multi-user auth overhead.
 
+## 6. Embedding Generation Provider
+- **Date:** 2026-12-29
+- **Decision:** Use an external embedding API via `httpx` (with 3s timeout and graceful fallback to `enrichment_status = "partial"`).
+- **Options Considered:**
+  1. External Embedding API via `httpx` (OpenAI-compatible `/embeddings` endpoint).
+  2. Local embedding model (`fastembed` / `sentence-transformers`) inside the container.
+- **Reason:** Keeps the Docker image smaller and cheaper to host without needing offline embedding support.
+
+
 
 
 

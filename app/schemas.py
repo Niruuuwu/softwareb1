@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import date, datetime
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, HttpUrl
@@ -34,6 +34,38 @@ class ProjectOut(BaseModel):
     updated_at: datetime
 
 
+class GithubSyncOut(BaseModel):
+    repos_synced: int
+    days_updated: int
+
+
+class GithubRepoOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    github_repo_id: int
+    full_name: str
+    description: str | None
+    html_url: str
+    default_branch: str | None
+    pushed_at: datetime | None
+    synced_at: datetime
+
+
+class DailyActivityOut(BaseModel):
+    date: date
+    pushes: int
+
+
+class SearchResultOut(BaseModel):
+    kind: Literal["project", "resource", "topic"]
+    id: int
+    title: str | None
+    url: str | None
+    status: str
+    score: float
+
+
 class ResourceCreate(BaseModel):
     url: HttpUrl
     kind: ResourceKind = "youtube"
@@ -63,6 +95,38 @@ class ResourceOut(BaseModel):
     updated_at: datetime
 
 
+class GithubSyncOut(BaseModel):
+    repos_synced: int
+    days_updated: int
+
+
+class GithubRepoOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    github_repo_id: int
+    full_name: str
+    description: str | None
+    html_url: str
+    default_branch: str | None
+    pushed_at: datetime | None
+    synced_at: datetime
+
+
+class DailyActivityOut(BaseModel):
+    date: date
+    pushes: int
+
+
+class SearchResultOut(BaseModel):
+    kind: Literal["project", "resource", "topic"]
+    id: int
+    title: str | None
+    url: str | None
+    status: str
+    score: float
+
+
 class TopicCreate(BaseModel):
     title: str = Field(min_length=1, max_length=300)
     notes: str | None = None
@@ -85,3 +149,35 @@ class TopicOut(BaseModel):
     enrichment_status: str
     created_at: datetime
     updated_at: datetime
+
+
+class GithubSyncOut(BaseModel):
+    repos_synced: int
+    days_updated: int
+
+
+class GithubRepoOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    github_repo_id: int
+    full_name: str
+    description: str | None
+    html_url: str
+    default_branch: str | None
+    pushed_at: datetime | None
+    synced_at: datetime
+
+
+class DailyActivityOut(BaseModel):
+    date: date
+    pushes: int
+
+
+class SearchResultOut(BaseModel):
+    kind: Literal["project", "resource", "topic"]
+    id: int
+    title: str | None
+    url: str | None
+    status: str
+    score: float

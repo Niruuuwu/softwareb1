@@ -4,6 +4,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.auth import require_api_key
 from app.crud import apply_patch, delete_record, get_record_or_404, list_records
 from app.db import get_session
+from app.enrichment import enrich_text
 from app.models import Topic
 from app.schemas import ItemStatus, TopicCreate, TopicOut, TopicUpdate
 
@@ -32,10 +33,13 @@ async def create_topic(
     session: AsyncSession = Depends(get_session),
 ) -> Topic:
     """Create a new learning topic."""
+    embedding, enrichment_status = await enrich_text(payload.title, payload.notes)
     topic = Topic(
         title=payload.title,
         notes=payload.notes,
         status=payload.status,
+        embedding=embedding,
+        enrichment_status=enrichment_status,
     )
     session.add(topic)
     await session.commit()

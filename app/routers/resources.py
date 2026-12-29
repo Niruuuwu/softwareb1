@@ -5,6 +5,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.auth import require_api_key
 from app.crud import apply_patch, delete_record, get_record_or_404, list_records
 from app.db import get_session
+from app.enrichment import enrich_text, fetch_youtube_title
 from app.models import Resource
 from app.schemas import ItemStatus, ResourceCreate, ResourceKind, ResourceOut, ResourceUpdate
 
@@ -38,12 +39,22 @@ async def create_resource(
     session: AsyncSession = Depends(get_session),
 ) -> Resource:
     """Save a new resource URL; rejects duplicate URLs with 409 Conflict."""
+    url_str = str(payload.url)
+    title = payload.title
+    if payload.kind == "youtube" and not title:
+        title = await fetch_youtube_title(url_str)
+
+    embedding, embed_status = await enrich_text(title, payload.notes)
+    enrichment_status = "complete" if (embed_status == "complete" and (payload.kind != "youtube" or title)) else "partial"
+
     resource = Resource(
         kind=payload.kind,
-        url=str(payload.url),
-        title=payload.title,
+        url=url_str,
+        title=title,
         notes=payload.notes,
         status=payload.status,
+        embedding=embedding,
+        enrichment_status=enrichment_status,
     )
     session.add(resource)
     try:

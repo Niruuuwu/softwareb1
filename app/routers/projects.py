@@ -4,6 +4,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.auth import require_api_key
 from app.crud import apply_patch, delete_record, get_record_or_404, list_records
 from app.db import get_session
+from app.enrichment import enrich_text
 from app.models import Project
 from app.schemas import ItemStatus, ProjectCreate, ProjectOut, ProjectUpdate
 
@@ -32,11 +33,14 @@ async def create_project(
     session: AsyncSession = Depends(get_session),
 ) -> Project:
     """Create a new project idea."""
+    embedding, enrichment_status = await enrich_text(payload.title, payload.notes)
     project = Project(
         title=payload.title,
         notes=payload.notes,
         status=payload.status,
         repo_url=str(payload.repo_url) if payload.repo_url else None,
+        embedding=embedding,
+        enrichment_status=enrichment_status,
     )
     session.add(project)
     await session.commit()

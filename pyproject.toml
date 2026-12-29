@@ -11,13 +11,15 @@ dependencies = [
     "pgvector>=0.3.6",
     "pydantic-settings>=2.7.0",
     "alembic>=1.14.0",
+    "httpx>=0.28.0",
+    "tenacity>=9.0.0",
 ]
 
 [dependency-groups]
 dev = [
     "pytest>=8.3.0",
     "pytest-asyncio>=0.25.0",
-    "httpx>=0.28.0",
+    "respx>=0.22.0",
 ]
 
 [tool.pytest.ini_options]
