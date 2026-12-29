@@ -22,6 +22,12 @@
 - **Needed clarification on:** Why single-table vs. separate-table speed works the way it does, the two layers of sync vs. async (request flow vs. server I/O), and why `POST /github/sync` is `POST` instead of `GET`.
 - **Think through alone before next session:** Suppose `POST /resources` saves a YouTube URL with `enrichment_status = "partial"` because YouTube timed out. How would you design a way to retry/fill in those `"partial"` items later without creating duplicate rows?
 
+## 2026-12-29 — Documented AI Mistake
+- **What the agent got wrong:** Configured Docker Postgres on host port `5432` (and then `5433`) without checking Windows Hyper-V/WSL excluded TCP port ranges.
+- **How we caught it:** `docker compose up -d` failed with `ports are not available: ... bind: An attempt was made to access a socket in a way forbidden by its access permissions`.
+- **What we changed:** Ran `netsh interface ipv4 show excludedportrange protocol=tcp`, saw `5421–5520` was reserved by Windows, and moved Postgres to host port `15432:5432` in `docker-compose.yml`, `app/config.py`, `.env`, and `.env.example`.
+
+
 
 
 
