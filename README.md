@@ -1,4 +1,4 @@
-# Project Tracker & Knowledge Base API
+# Niru's Project & GitHub Tracker
 
 A personal project tracker, knowledge base, and GitHub activity syncer built with **FastAPI**, **PostgreSQL (`pgvector`)**, **SQLAlchemy + Alembic**, and **Docker**.
 

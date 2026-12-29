@@ -13,7 +13,7 @@ from app.routers import github, projects, resources, search, topics
 configure_logging()
 logger = get_logger("app.http")
 
-app = FastAPI(title="Project Tracker & Knowledge Base", version="0.1.0")
+app = FastAPI(title="Niru's Project & GitHub Tracker", version="0.1.0")
 
 
 @app.middleware("http")
