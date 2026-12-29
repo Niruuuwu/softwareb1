@@ -27,6 +27,12 @@
 - **How we caught it:** `docker compose up -d` failed with `ports are not available: ... bind: An attempt was made to access a socket in a way forbidden by its access permissions`.
 - **What we changed:** Ran `netsh interface ipv4 show excludedportrange protocol=tcp`, saw `5421–5520` was reserved by Windows, and moved Postgres to host port `15432:5432` in `docker-compose.yml`, `app/config.py`, `.env`, and `.env.example`.
 
+### Session 2 Summary (Capstone Complete — 11/11)
+- **Got right:** Connected Prisma <-> SQLAlchemy + Alembic mental model; understood why `request.headers` aren't logged (Bearer tokens) and why `.env` belongs in `.dockerignore`; deployed Neon `pgvector` + Render Docker service cleanly and verified live with `curl`.
+- **Needed clarification on:** `503 Service Unavailable` for `/health` when Postgres is down; why `POST /github/sync` stays idempotent via SQL `ON CONFLICT DO UPDATE` (overwriting `push_count` rather than adding) and aborts with `503` before touching Postgres on `429`; Docker layer caching (`COPY pyproject.toml` before `COPY app/`).
+- **Think through alone next time:** Build a small frontend (or Next.js page) that calls `GET /activity?days=365` and `POST /resources` on `https://softwareb1.onrender.com`, and design a `/resources/retry-enrichment` endpoint that backfills `"partial"` items without duplicating rows.
+
+
 
 
 
