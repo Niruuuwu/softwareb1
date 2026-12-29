@@ -26,7 +26,8 @@ Core capabilities:
 
 ## 3. API Contract
 
-### Health
+### Health & Dashboard
+- `GET /` (unauthenticated) -> `200 OK` (serves `app/static/index.html` dashboard; client prompts for `API_KEY` in memory, no secrets embedded)
 - `GET /health` (unauthenticated)
   - Checks Postgres connectivity (`SELECT 1`).
   - Returns `200 OK`: `{"status": "ok", "database": "ok"}` or `503 Service Unavailable` if DB is unreachable.

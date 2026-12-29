@@ -1,9 +1,10 @@
 import time
 from collections.abc import Awaitable, Callable
+from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
 
 from app.db import check_db_health
 from app.logging_config import configure_logging, get_logger
@@ -54,6 +55,12 @@ async def validation_exception_handler(_request: Request, exc: RequestValidation
         status_code=422,
         content={"error": {"code": "VALIDATION_ERROR", "message": f"{loc}: {msg}" if loc else msg}},
     )
+
+
+@app.get("/", include_in_schema=False)
+async def dashboard() -> FileResponse:
+    """Serve the lightweight project tracker dashboard."""
+    return FileResponse(Path(__file__).parent / "static" / "index.html")
 
 
 @app.get("/health")

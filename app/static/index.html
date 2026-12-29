@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Project Tracker & Knowledge Base</title>
+  <style>
+    :root {
+      --bg: #0b0d12;
+      --panel: #12161f;
+      --panel-2: #171c28;
+      --border: #232a3b;
+      --text: #e6ebf5;
+      --muted: #8b95ab;
+      --accent: #43e5a0;
+      --accent-dim: rgba(67, 229, 160, 0.14);
+      --danger: #f87171;
+      --warn: #fbbf24;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, sans-serif;
+      background: radial-gradient(circle at top right, #161d2e 0%, var(--bg) 45%);
+      color: var(--text);
+      min-height: 100vh;
+    }
+    .container { max-width: 1100px; margin: 0 auto; padding: 28px 20px 60px; }
+    header {
+      display: flex; flex-wrap: wrap; gap: 14px; align-items: center; justify-content: space-between;
+      padding-bottom: 20px; border-bottom: 1px solid var(--border); margin-bottom: 24px;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .dot-logo {
+      width: 12px; height: 12px; border-radius: 50%; background: var(--accent);
+      box-shadow: 0 0 14px var(--accent);
+    }
+    h1 { font-size: 1.25rem; margin: 0; font-weight: 600; letter-spacing: -0.02em; }
+    .pill {
+      font-size: 0.75rem; padding: 4px 10px; border-radius: 999px;
+      border: 1px solid var(--border); background: var(--panel); color: var(--muted);
+    }
+    .pill.ok { color: var(--accent); border-color: rgba(67, 229, 160, 0.35); background: var(--accent-dim); }
+    .pill.err { color: var(--danger); border-color: rgba(248, 113, 113, 0.4); }
+    .controls { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    input, select, textarea {
+      background: var(--bg); color: var(--text); border: 1px solid var(--border);
+      border-radius: 8px; padding: 9px 12px; font-size: 0.875rem; outline: none;
+    }
+    input:focus, select:focus, textarea:focus { border-color: var(--accent); }
+    button {
+      background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
+      border-radius: 8px; padding: 9px 14px; font-size: 0.85rem; font-weight: 500;
+      cursor: pointer; transition: border-color 0.15s, background 0.15s;
+    }
+    button:hover { border-color: var(--accent); }
+    button.primary { background: var(--accent); color: #06130d; border-color: var(--accent); font-weight: 600; }
+    button.primary:hover { opacity: 0.92; }
+    button.danger { color: var(--danger); }
+    .grid { display: grid; grid-template-columns: 1fr; gap: 20px; }
+    @media (min-width: 860px) { .grid-2 { display: grid; grid-template-columns: 1.2fr 1fr; gap: 20px; } }
+    .card {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 18px 20px;
+    }
+    .card h2 { font-size: 0.95rem; margin: 0 0 14px; color: var(--text); font-weight: 600; }
+    .heatmap {
+      display: grid; grid-template-columns: repeat(26, 1fr); gap: 4px;
+    }
+    .cell {
+      aspect-ratio: 1; border-radius: 3px; background: #1a2030; border: 1px solid rgba(255,255,255,0.03);
+    }
+    .cell.l1 { background: #14533c; }
+    .cell.l2 { background: #1d8a5f; }
+    .cell.l3 { background: #2ec285; }
+    .cell.l4 { background: #43e5a0; }
+    .tabs { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
+    .tab.active { border-color: var(--accent); color: var(--accent); background: var(--accent-dim); }
+    .item {
+      display: flex; justify-content: space-between; align-items: flex-start; gap: 12px;
+      padding: 12px 0; border-top: 1px solid var(--border);
+    }
+    .item:first-child { border-top: none; padding-top: 0; }
+    .item-title { font-weight: 500; font-size: 0.92rem; }
+    .item-meta { font-size: 0.78rem; color: var(--muted); margin-top: 4px; }
+    .item a { color: var(--accent); text-decoration: none; }
+    .item a:hover { text-decoration: underline; }
+    .badge {
+      display: inline-block; font-size: 0.7rem; padding: 2px 7px; border-radius: 6px;
+      background: var(--panel-2); border: 1px solid var(--border); color: var(--muted); margin-left: 6px;
+    }
+    .badge.partial { color: var(--warn); border-color: rgba(251, 191, 36, 0.35); }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; }
+    .row > input[type="text"], .row > input[type="url"] { flex: 1; min-width: 180px; }
+    .toast {
+      margin-bottom: 16px; padding: 10px 14px; border-radius: 8px; font-size: 0.85rem;
+      background: var(--panel-2); border: 1px solid var(--border); display: none;
+    }
+    .toast.show { display: block; }
+    .toast.err { border-color: rgba(248, 113, 113, 0.5); color: var(--danger); }
+    .toast.ok { border-color: rgba(67, 229, 160, 0.4); color: var(--accent); }
+    .empty { color: var(--muted); font-size: 0.85rem; padding: 12px 0; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <div class="dot-logo"></div>
+        <h1>Project Tracker & Knowledge Base</h1>
+        <span id="healthPill" class="pill">Checking /health...</span>
+      </div>
+      <div class="controls">
+        <input id="apiKeyInput" type="password" placeholder="Paste API_KEY..." />
+        <button id="unlockBtn" class="primary">Connect</button>
+        <button id="syncBtn">Sync GitHub</button>
+      </div>
+    </header>
+
+    <div id="toast" class="toast"></div>
+
+    <div class="grid">
+      <div class="grid-2">
+        <div class="card">
+          <h2>Daily GitHub Pushes (Last 182 Days)</h2>
+          <div id="heatmap" class="heatmap"></div>
+          <div id="activityMeta" class="item-meta" style="margin-top: 10px;">Connect with your API key to load activity.</div>
+        </div>
+
+        <div class="card">
+          <h2>Semantic Search (pgvector)</h2>
+          <form id="searchForm" class="row">
+            <input id="searchInput" type="text" placeholder="Search concepts, e.g. database..." required />
+            <button type="submit" class="primary">Search</button>
+          </form>
+          <div id="searchResults" class="empty">Results across projects, resources, and topics appear here.</div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h2>Save YouTube Link or Page</h2>
+          <form id="resourceForm" class="row">
+            <input id="resourceUrl" type="url" placeholder="https://www.youtube.com/watch?v=..." required />
+            <select id="resourceKind">
+              <option value="youtube">YouTube</option>
+              <option value="page">Page</option>
+            </select>
+            <button type="submit" class="primary">Save Todo</button>
+          </form>
+        </div>
+
+        <div class="card">
+          <h2>Add Project Idea or Topic</h2>
+          <form id="itemForm" class="row">
+            <input id="itemTitle" type="text" placeholder="Title..." required />
+            <select id="itemKind">
+              <option value="projects">Project</option>
+              <option value="topics">Topic</option>
+            </select>
+            <button type="submit" class="primary">Add</button>
+          </form>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="tabs">
+          <button class="tab active" data-entity="projects">Projects</button>
+          <button class="tab" data-entity="resources">YouTube & Pages</button>
+          <button class="tab" data-entity="topics">Topics</button>
+          <button class="tab" data-entity="repos">GitHub Repos</button>
+          <select id="statusFilter" style="margin-left:auto;">
+            <option value="">All statuses</option>
+            <option value="todo">Todo</option>
+            <option value="done">Done</option>
+            <option value="discarded">Discarded</option>
+          </select>
+        </div>
+        <div id="listArea" class="empty">Connect with your API key to load items.</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const state = {
+      apiKey: sessionStorage.getItem("tracker_api_key") || "",
+      entity: "projects",
+    };
+
+    const $ = (id) => document.getElementById(id);
+    if (state.apiKey) $("apiKeyInput").value = state.apiKey;
+
+    function showToast(msg, type = "ok") {
+      const el = $("toast");
+      el.textContent = msg;
+      el.className = `toast show ${type}`;
+      setTimeout(() => el.classList.remove("show"), 4500);
+    }
+
+    async function api(path, options = {}) {
+      const headers = { ...(options.headers || {}) };
+      if (state.apiKey) headers["Authorization"] = `Bearer ${state.apiKey}`;
+      if (options.body) headers["Content-Type"] = "application/json";
+      const res = await fetch(path, { ...options, headers });
+      if (res.status === 204) return null;
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        const msg = data?.error?.message || data?.detail || `HTTP ${res.status}`;
+        throw new Error(msg);
+      }
+      return data;
+    }
+
+    async function checkHealth() {
+      const pill = $("healthPill");
+      try {
+        const data = await api("/health");
+        pill.textContent = `DB: ${data.database}`;
+        pill.className = "pill ok";
+      } catch {
+        pill.textContent = "DB: unavailable";
+        pill.className = "pill err";
+      }
+    }
+
+    function renderHeatmap(rows) {
+      const counts = new Map(rows.map((r) => [r.date, r.pushes]));
+      const grid = $("heatmap");
+      grid.innerHTML = "";
+      const today = new Date();
+      let total = 0;
+      for (let i = 181; i >= 0; i--) {
+        const d = new Date(today);
+        d.setDate(today.getDate() - i);
+        const key = d.toISOString().slice(0, 10);
+        const c = counts.get(key) || 0;
+        total += c;
+        const cell = document.createElement("div");
+        cell.className = "cell" + (c >= 6 ? " l4" : c >= 3 ? " l3" : c >= 2 ? " l2" : c >= 1 ? " l1" : "");
+        cell.title = `${key}: ${c} push(es)`;
+        grid.appendChild(cell);
+      }
+      $("activityMeta").textContent = `${total} total push(es) recorded in the last 182 days.`;
+    }
+
+    async function loadActivity() {
+      if (!state.apiKey) return renderHeatmap([]);
+      try {
+        const rows = await api("/activity?days=182");
+        renderHeatmap(rows);
+      } catch (e) {
+        showToast(e.message, "err");
+      }
+    }
+
+    async function loadList() {
+      if (!state.apiKey) {
+        $("listArea").innerHTML = `<div class="empty">Paste your API_KEY and click Connect.</div>`;
+        return;
+      }
+      try {
+        const status = $("statusFilter").value;
+        const query = state.entity !== "repos" && status ? `?status=${status}` : "";
+        const items = await api(`/${state.entity}${query}`);
+        if (!items.length) {
+          $("listArea").innerHTML = `<div class="empty">No items yet.</div>`;
+          return;
+        }
+        $("listArea").innerHTML = items.map((it) => {
+          if (state.entity === "repos") {
+            return `<div class="item">
+              <div>
+                <div class="item-title"><a href="${it.html_url}" target="_blank">${it.full_name}</a></div>
+                <div class="item-meta">${it.description || "No description"} · branch: ${it.default_branch || "-"}</div>
+              </div>
+            </div>`;
+          }
+          const label = it.title || it.url || "(untitled)";
+          const link = it.url ? `<a href="${it.url}" target="_blank">${label}</a>` : label;
+          const badge = it.enrichment_status === "partial" ? `<span class="badge partial">partial</span>` : "";
+          return `<div class="item">
+            <div>
+              <div class="item-title">${link}<span class="badge">${it.status}</span>${badge}</div>
+              <div class="item-meta">#${it.id}${it.notes ? " · " + it.notes : ""}</div>
+            </div>
+            <div class="controls">
+              ${it.status !== "done" ? `<button onclick="setStatus('${state.entity}', ${it.id}, 'done')">Done</button>` : ""}
+              ${it.status !== "discarded" ? `<button onclick="setStatus('${state.entity}', ${it.id}, 'discarded')">Discard</button>` : ""}
+              <button class="danger" onclick="removeItem('${state.entity}', ${it.id})">Delete</button>
+            </div>
+          </div>`;
+        }).join("");
+      } catch (e) {
+        showToast(e.message, "err");
+      }
+    }
+
+    window.setStatus = async (entity, id, status) => {
+      try {
+        await api(`/${entity}/${id}`, { method: "PATCH", body: JSON.stringify({ status }) });
+        await loadList();
+      } catch (e) { showToast(e.message, "err"); }
+    };
+
+    window.removeItem = async (entity, id) => {
+      try {
+        await api(`/${entity}/${id}`, { method: "DELETE" });
+        await loadList();
+      } catch (e) { showToast(e.message, "err"); }
+    };
+
+    $("unlockBtn").onclick = () => {
+      state.apiKey = $("apiKeyInput").value.trim();
+      sessionStorage.setItem("tracker_api_key", state.apiKey);
+      loadActivity();
+      loadList();
+      showToast("Connected!");
+    };
+
+    $("syncBtn").onclick = async () => {
+      try {
+        const res = await api("/github/sync", { method: "POST" });
+        showToast(`Synced ${res.repos_synced} repo(s), updated ${res.days_updated} day(s).`);
+        await loadActivity();
+        if (state.entity === "repos") await loadList();
+      } catch (e) { showToast(e.message, "err"); }
+    };
+
+    $("resourceForm").onsubmit = async (ev) => {
+      ev.preventDefault();
+      try {
+        const res = await api("/resources", {
+          method: "POST",
+          body: JSON.stringify({ url: $("resourceUrl").value.trim(), kind: $("resourceKind").value }),
+        });
+        $("resourceUrl").value = "";
+        showToast(`Saved "${res.title || res.url}" (${res.enrichment_status}).`);
+        state.entity = "resources";
+        document.querySelectorAll(".tab").forEach((t) => t.classList.toggle("active", t.dataset.entity === "resources"));
+        await loadList();
+      } catch (e) { showToast(e.message, "err"); }
+    };
+
+    $("itemForm").onsubmit = async (ev) => {
+      ev.preventDefault();
+      const target = $("itemKind").value;
+      try {
+        await api(`/${target}`, { method: "POST", body: JSON.stringify({ title: $("itemTitle").value.trim() }) });
+        $("itemTitle").value = "";
+        showToast("Saved!");
+        state.entity = target;
+        document.querySelectorAll(".tab").forEach((t) => t.classList.toggle("active", t.dataset.entity === target));
+        await loadList();
+      } catch (e) { showToast(e.message, "err"); }
+    };
+
+    $("searchForm").onsubmit = async (ev) => {
+      ev.preventDefault();
+      try {
+        const hits = await api(`/search?q=${encodeURIComponent($("searchInput").value.trim())}&limit=8`);
+        $("searchResults").innerHTML = hits.length
+          ? hits.map((h) => `<div class="item"><div><div class="item-title">${h.title || h.url}</div><div class="item-meta">${h.kind} · ${h.status} · score ${h.score}</div></div></div>`).join("")
+          : `<div class="empty">No matching embeddings yet.</div>`;
+      } catch (e) {
+        $("searchResults").innerHTML = `<div class="empty" style="color:var(--danger)">${e.message}</div>`;
+      }
+    };
+
+    document.querySelectorAll(".tab").forEach((tab) => {
+      tab.onclick = () => {
+        state.entity = tab.dataset.entity;
+        document.querySelectorAll(".tab").forEach((t) => t.classList.toggle("active", t === tab));
+        loadList();
+      };
+    });
+    $("statusFilter").onchange = loadList;
+
+    checkHealth();
+    renderHeatmap([]);
+    if (state.apiKey) { loadActivity(); loadList(); }
+  </script>
+</body>
+</html>
